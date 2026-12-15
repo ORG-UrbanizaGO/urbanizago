@@ -29,6 +29,12 @@
           }
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "1be4adb7-a789-4b00-beef-c50981b4d238"
+      }
+    },
+    "owner": "gcolivei"
   }
 }
