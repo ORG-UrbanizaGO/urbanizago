@@ -4,7 +4,7 @@
     "slug": "urbanizago-admin",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "scheme": "urbanizago-admin",
     "android": {
       "package": "com.urbanizago.admin"

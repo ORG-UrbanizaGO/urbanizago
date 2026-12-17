@@ -4,7 +4,7 @@
     "slug": "urbanizago-citizen",
     "version": "1.0.0",
     "orientation": "portrait",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "scheme": "urbanizago-citizen",
     "android": {
       "package": "com.urbanizago.citizen"

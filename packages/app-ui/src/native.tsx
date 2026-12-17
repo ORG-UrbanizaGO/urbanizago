@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Linking, Platform, StatusBar, useColorScheme, View } from 'react-native';
 import MapView, { Marker, Heatmap, PROVIDER_GOOGLE } from 'react-native-maps';
 import * as SecureStore from 'expo-secure-store';
 import * as Notifications from 'expo-notifications';
@@ -10,10 +10,13 @@ import * as Sharing from 'expo-sharing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Icon, Logo } from '@urbanizago/icons/native';
-import { colors } from '@urbanizago/ui-tokens';
+import { medalColor, type IconProps } from '@urbanizago/icons/paths';
+import { AppearanceContext, isAppearancePreference, palettes, resolveAppearance, useAppearance, type AppearancePreference } from './appearance';
+export { useAppearance } from './appearance';
 import { AuthProvider, UIProvider, LoginScreen, useAuth, Button, Caption, Notice, json, type Storage, type MapProps, type PlatformUI } from './core';
 import type { Role } from '@urbanizago/shared';
 export function NativeMap({ points, heat, selected, onPoint, onSelect }: MapProps) {
+    const { colors } = useAppearance();
     const map = useRef<MapView>(null);
     const key = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
     const first = selected ?? points[0];
@@ -35,7 +38,11 @@ async function exportFile(path: string, token: string, filename: string) { if (!
     throw Error(`Falha na exportação (${result.status}).`);
 } if (!await Sharing.isAvailableAsync())
     throw Error('Compartilhamento indisponível.'); await Sharing.shareAsync(result.uri, { mimeType: filename.endsWith('.pdf') ? 'application/pdf' : 'text/csv' }); }
-const ui: PlatformUI = { Icon, Logo, Map: NativeMap, exportFile };
+function ThemedIcon(props: IconProps) {
+    const { colors } = useAppearance();
+    return <Icon {...props} color={props.color ?? medalColor(props.name) ?? colors.text}/>;
+}
+const ui: PlatformUI = { Icon: ThemedIcon, Logo, Map: NativeMap, exportFile };
 function PushRegistration() { const { session, api } = useAuth(); const [warning, setWarning] = useState(''); useEffect(() => { if (!session || session.restricted || !Device.isDevice)
     return; let active = true; const userId = session.user.id; async function register() { try {
     const projectId = process.env.EXPO_PUBLIC_EAS_PROJECT_ID || Constants.easConfig?.projectId;
@@ -56,14 +63,56 @@ catch {
     if (active)
         setWarning('Push indisponível; as notificações internas continuam funcionando.');
 } } void register(); return () => { active = false; }; }, [session?.user.id, session?.restricted]); return warning ? <Notice message={warning}/> : null; }
+function NativeAppearanceProvider({ role, children }: { role: Role; children: React.ReactNode }) {
+    const system = useColorScheme();
+    const key = `urbanizago-${role}-appearance`;
+    const [preference, setPreferenceState] = useState<AppearancePreference>('automatic');
+    const [ready, setReady] = useState(false);
+    const [error, setError] = useState('');
+    const pendingWrite = useRef<Promise<void>>(Promise.resolve());
+
+    useEffect(() => {
+        let active = true;
+        SecureStore.getItemAsync(key).then(saved => {
+            if (active && isAppearancePreference(saved)) setPreferenceState(saved);
+        }).catch(() => {
+            if (active) setError('Não foi possível carregar a aparência salva.');
+        }).finally(() => {
+            if (active) setReady(true);
+        });
+        return () => { active = false; };
+    }, [key]);
+
+    const setPreference = useCallback((next: AppearancePreference) => {
+        setPreferenceState(next);
+        setError('');
+        // Serialize writes to ensure fast consecutive taps persist the final selection.
+        pendingWrite.current = pendingWrite.current.then(() => SecureStore.setItemAsync(key, next))
+            .then(() => setError(''))
+            .catch(() => setError('Não foi possível salvar a aparência neste aparelho.'));
+    }, [key]);
+
+    const scheme = resolveAppearance(preference, system);
+    const colors = palettes[scheme];
+    const value = useMemo(() => ({ scheme, colors, preference, setPreference, error }), [scheme, colors, preference, setPreference, error]);
+
+    return <AppearanceContext.Provider value={value}>
+        <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.surface}/>
+        {ready ? children : <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center' }}><ActivityIndicator color={colors.primary} size="large"/></View>}
+    </AppearanceContext.Provider>;
+}
+function ThemedSafeArea({ children }: { children: React.ReactNode }) {
+    const { colors } = useAppearance();
+    return <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}>{children}</SafeAreaView>;
+}
 export function NativeRoot({ role, children }: {
     role: Role;
     children: React.ReactNode;
-}) { const [client] = useState(() => new QueryClient()); const key = `urbanizago-${role}-refresh`; const storage: Storage = { get: () => SecureStore.getItemAsync(key), set: v => SecureStore.setItemAsync(key, v), clear: () => SecureStore.deleteItemAsync(key) }; return <SafeAreaProvider><QueryClientProvider client={client}><UIProvider value={ui}><AuthProvider role={role} client="mobile" base={base} storage={storage}><SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }}><NativeGate role={role}>{children}</NativeGate></SafeAreaView></AuthProvider></UIProvider></QueryClientProvider></SafeAreaProvider>; }
+}) { const [client] = useState(() => new QueryClient()); const key = `urbanizago-${role}-refresh`; const storage: Storage = { get: () => SecureStore.getItemAsync(key), set: v => SecureStore.setItemAsync(key, v), clear: () => SecureStore.deleteItemAsync(key) }; return <SafeAreaProvider><NativeAppearanceProvider role={role}><QueryClientProvider client={client}><UIProvider value={ui}><AuthProvider role={role} client="mobile" base={base} storage={storage}><ThemedSafeArea><NativeGate role={role}>{children}</NativeGate></ThemedSafeArea></AuthProvider></UIProvider></QueryClientProvider></NativeAppearanceProvider></SafeAreaProvider>; }
 function NativeGate({ role, children }: {
     role: Role;
     children: React.ReactNode;
-}) { const { session, loading } = useAuth(); if (loading)
-    return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator color={colors.primary} size="large"/></View>; if (!session)
+}) { const { colors } = useAppearance(); const { session, loading } = useAuth(); if (loading)
+    return <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}><ActivityIndicator color={colors.primary} size="large"/></View>; if (!session)
     return <LoginScreen citizen={role === 'CITIZEN'}/>; return <><PushRegistration />{children}</>; }
 

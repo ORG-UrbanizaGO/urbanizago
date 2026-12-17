@@ -5,7 +5,9 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ApiError, createApiClient, statusLabels, type Role, type OccurrenceStatus } from '@urbanizago/shared';
-import { colors, radius, spacing } from '@urbanizago/ui-tokens';
+import { colors as brandColors, radius, spacing } from '@urbanizago/ui-tokens';
+import { isAppearancePreference, palettes, useAppearance, type AppColors } from './appearance';
+export { AppearanceContext, isAppearancePreference, palettes, resolveAppearance, useAppearance, type AppearancePreference, type ColorScheme } from './appearance';
 import type { IconProps } from '@urbanizago/icons/paths';
 export type Row = Record<string, unknown>;
 export type Api = <T>(path: string, init?: RequestInit) => Promise<T>;
@@ -141,7 +143,7 @@ const labels: Record<string, string> = { PENDENTE: 'Pendente', VALIDADA: 'Valida
 export const status = (v: unknown) => statusLabels[str(v) as OccurrenceStatus] ?? labels[str(v)] ?? str(v).replaceAll('_', ' ');
 export const qs = (v: Record<string, string | number | undefined>) => { const p = new URLSearchParams(); Object.entries(v).forEach(([k, x]) => { if (x !== undefined && x !== '')
     p.set(k, String(x)); }); return p.size ? '?' + p.toString() : ''; };
-export const asPoints = (v: unknown): Point[] => rows(v).filter(r => typeof r.latitude === 'number' && typeof r.longitude === 'number').map(r => ({ id: typeof r.id === 'string' ? r.id : undefined, protocol: str(r.protocol, ''), latitude: num(r.latitude), longitude: num(r.longitude), category: r.category ? { name: str(obj(r.category).name), color: str(obj(r.category).color, colors.primary) } : undefined, weight: num(r.weight) || 1 }));
+export const asPoints = (v: unknown): Point[] => rows(v).filter(r => typeof r.latitude === 'number' && typeof r.longitude === 'number').map(r => ({ id: typeof r.id === 'string' ? r.id : undefined, protocol: str(r.protocol, ''), latitude: num(r.latitude), longitude: num(r.longitude), category: r.category ? { name: str(obj(r.category).name), color: str(obj(r.category).color, brandColors.primary) } : undefined, weight: num(r.weight) || 1 }));
 export function useData(path: string, enabled = true) { const { api } = useAuth(); return useQuery({ queryKey: [path], queryFn: () => api<unknown>(path), enabled, staleTime: 15000, retry: false }); }
 export function useAction() { const { api } = useAuth(), qc = useQueryClient(); const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [error, setError] = useState(''); const lock = useRef(false); async function run(path: string, init: RequestInit, after?: (v: unknown) => void) { if (lock.current)
     return; lock.current = true; setBusy(true); setMessage(''); setError(''); try {
@@ -160,25 +162,25 @@ finally {
 export function Notice({ message, error = false }: {
     message: string;
     error?: boolean;
-}) { return message ? <Text accessibilityRole="alert" style={[s.notice, { color: error ? colors.danger : colors.primaryDark, backgroundColor: error ? '#FDECEA' : colors.primaryLight }]}>{message}</Text> : null; }
+}) { const { colors } = useAppearance(); const s = useStyles(); return message ? <Text accessibilityRole="alert" style={[s.notice, { color: error ? colors.danger : colors.primaryDark, backgroundColor: error ? colors.dangerSurface : colors.primaryLight }]}>{message}</Text> : null; }
 export function ActionNotice({ action }: {
     action: ReturnType<typeof useAction>;
-}) { return <><Notice message={action.error} error/><Notice message={action.message}/>{action.busy && <ActivityIndicator color={colors.primary}/>}</>; }
+}) { const { colors } = useAppearance(); return <><Notice message={action.error} error/><Notice message={action.message}/>{action.busy && <ActivityIndicator color={colors.primary}/>}</>; }
 export function Heading({ children }: {
     children: ReactNode;
-}) { return <Text accessibilityRole="header" style={s.heading}>{children}</Text>; }
+}) { const s = useStyles(); return <Text accessibilityRole="header" style={s.heading}>{children}</Text>; }
 export function Caption({ children }: {
     children: ReactNode;
-}) { return <Text style={s.caption}>{children}</Text>; }
+}) { const s = useStyles(); return <Text style={s.caption}>{children}</Text>; }
 export function Body({ children }: {
     children: ReactNode;
-}) { return <Text style={s.body}>{children}</Text>; }
+}) { const s = useStyles(); return <Text style={s.body}>{children}</Text>; }
 export function Card({ children }: {
     children: ReactNode;
-}) { return <View style={s.card}>{children}</View>; }
+}) { const s = useStyles(); return <View style={s.card}>{children}</View>; }
 export function HStack({ children }: {
     children: ReactNode;
-}) { return <View style={s.row}>{children}</View>; }
+}) { const s = useStyles(); return <View style={s.row}>{children}</View>; }
 export function Button({ label, onPress, secondary = false, danger = false, disabled = false, icon }: {
     label: string;
     onPress: () => void;
@@ -186,7 +188,7 @@ export function Button({ label, onPress, secondary = false, danger = false, disa
     danger?: boolean;
     disabled?: boolean;
     icon?: IconProps['name'];
-}) { const { Icon } = useUI(); return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={({ pressed }) => [s.button, secondary && s.outline, danger && { backgroundColor: colors.danger, borderColor: colors.danger }, disabled && { opacity: .5 }, pressed && { opacity: .75 }]}>{icon && <Icon name={icon} color={secondary ? colors.primary : '#fff'} size={19}/>}<Text style={[s.buttonText, secondary && !danger && { color: colors.primary }]}>{label}</Text></Pressable>; }
+}) { const { colors } = useAppearance(); const s = useStyles(); const { Icon } = useUI(); return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={({ pressed }) => [s.button, secondary && s.outline, danger && { backgroundColor: colors.danger, borderColor: colors.danger }, disabled && { opacity: .5 }, pressed && { opacity: .75 }]}>{icon && <Icon name={icon} color={danger ? colors.onDanger : secondary ? colors.primary : colors.onPrimary} size={19}/>}<Text style={[s.buttonText, secondary && !danger && { color: colors.primary }, danger && { color: colors.onDanger }]}>{label}</Text></Pressable>; }
 export function Field({ label, value, onChange, secret = false, multiline = false, keyboard = 'default' }: {
     label: string;
     value: string;
@@ -194,7 +196,7 @@ export function Field({ label, value, onChange, secret = false, multiline = fals
     secret?: boolean;
     multiline?: boolean;
     keyboard?: 'default' | 'email-address' | 'numeric';
-}) { return <View style={{ gap: 4 }}><Text style={s.label}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} secureTextEntry={secret} multiline={multiline} keyboardType={keyboard} autoCapitalize={secret || keyboard === 'email-address' ? 'none' : 'sentences'} style={[s.input, multiline && { minHeight: 86, textAlignVertical: 'top' }]}/></View>; }
+}) { const { colors, scheme } = useAppearance(); const s = useStyles(); return <View style={{ gap: 4 }}><Text style={s.label}>{label}</Text><TextInput accessibilityLabel={label} value={value} onChangeText={onChange} secureTextEntry={secret} multiline={multiline} keyboardType={keyboard} keyboardAppearance={scheme} selectionColor={colors.primary} autoCapitalize={secret || keyboard === 'email-address' ? 'none' : 'sentences'} style={[s.input, multiline && { minHeight: 86, textAlignVertical: 'top' }]}/></View>; }
 export function Choices({ label, value, onChange, options }: {
     label: string;
     value: string;
@@ -203,7 +205,7 @@ export function Choices({ label, value, onChange, options }: {
         value: string;
         label: string;
     }[];
-}) { return <View style={{ gap: 6 }}><Text style={s.label}>{label}</Text><HStack>{options.map(o => <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: o.value === value }} onPress={() => onChange(o.value)} style={[s.chip, o.value === value && s.chipActive]}><Text style={{ color: o.value === value ? 'white' : colors.text, fontWeight: '500' }}>{o.label}</Text></Pressable>)}</HStack></View>; }
+}) { const { colors } = useAppearance(); const s = useStyles(); return <View style={{ gap: 6 }}><Text style={s.label}>{label}</Text><HStack>{options.map(o => <Pressable key={o.value} accessibilityRole="button" accessibilityState={{ selected: o.value === value }} onPress={() => onChange(o.value)} style={[s.chip, o.value === value && s.chipActive]}><Text style={{ color: o.value === value ? colors.onPrimary : colors.text, fontWeight: '500' }}>{o.label}</Text></Pressable>)}</HStack></View>; }
 export function MultiChoices({ label, value, onChange, options }: {
     label: string;
     value: string[];
@@ -212,11 +214,11 @@ export function MultiChoices({ label, value, onChange, options }: {
         value: string;
         label: string;
     }[];
-}) { return <View style={{ gap: 6 }}><Text style={s.label}>{label}</Text><HStack>{options.map(o => <Pressable key={o.value} accessibilityRole="checkbox" accessibilityState={{ checked: value.includes(o.value) }} onPress={() => onChange(value.includes(o.value) ? value.filter(v => v !== o.value) : [...value, o.value])} style={[s.chip, value.includes(o.value) && s.chipActive]}><Text style={{ color: value.includes(o.value) ? 'white' : colors.text }}>{o.label}</Text></Pressable>)}</HStack></View>; }
+}) { const { colors } = useAppearance(); const s = useStyles(); return <View style={{ gap: 6 }}><Text style={s.label}>{label}</Text><HStack>{options.map(o => <Pressable key={o.value} accessibilityRole="checkbox" accessibilityState={{ checked: value.includes(o.value) }} onPress={() => onChange(value.includes(o.value) ? value.filter(v => v !== o.value) : [...value, o.value])} style={[s.chip, value.includes(o.value) && s.chipActive]}><Text style={{ color: value.includes(o.value) ? colors.onPrimary : colors.text }}>{o.label}</Text></Pressable>)}</HStack></View>; }
 export function DataState({ query, children }: {
     query: ReturnType<typeof useData>;
     children: (data: unknown) => ReactNode;
-}) { if (query.isPending)
+}) { const { colors } = useAppearance(); if (query.isPending)
     return <ActivityIndicator size="large" color={colors.primary}/>; if (query.isError)
     return <Card><Notice error message={query.error instanceof Error ? query.error.message : 'Falha ao carregar.'}/><Button label="Tentar novamente" onPress={() => void query.refetch()}/></Card>; return <>{children(query.data)}</>; }
 export function List({ items, render }: {
@@ -234,10 +236,10 @@ export function Item({ title, subtitle, meta, onPress, image }: {
     meta?: string;
     onPress?: () => void;
     image?: string;
-}) { return <Pressable accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} style={s.item}>{image && <Image source={{ uri: image }} style={s.thumb} accessibilityLabel="Foto da ocorrência"/>}<View style={{ flex: 1, gap: 4 }}><Text style={s.label}>{title}</Text>{subtitle && <Caption>{subtitle}</Caption>}{meta && <Text style={{ color: colors.primary, fontWeight: '600' }}>{meta}</Text>}</View>{onPress && <Text style={{ color: colors.muted, fontSize: 24 }}>›</Text>}</Pressable>; }
+}) { const { colors } = useAppearance(); const s = useStyles(); return <Pressable accessibilityRole={onPress ? 'button' : undefined} onPress={onPress} style={s.item}>{image && <Image source={{ uri: image }} style={s.thumb} accessibilityLabel="Foto da ocorrência"/>}<View style={{ flex: 1, gap: 4 }}><Text style={s.label}>{title}</Text>{subtitle && <Caption>{subtitle}</Caption>}{meta && <Text style={{ color: colors.primary, fontWeight: '600' }}>{meta}</Text>}</View>{onPress && <Text style={{ color: colors.muted, fontSize: 24 }}>›</Text>}</Pressable>; }
 export function Page({ children }: {
     children: ReactNode;
-}) { return <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.md, gap: 12, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>; }
+}) { const { colors } = useAppearance(); return <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.md, gap: 12, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>; }
 const loginSchema = z.object({ email: z.string().email('Informe um e-mail válido.'), password: z.string().min(8, 'Mínimo de 8 caracteres.') });
 // As mesmas condições aplicadas pela API ao definir uma nova senha.
 function passwordChecks(value: string) {
@@ -254,12 +256,12 @@ function passwordChecks(value: string) {
         { label: 'Limite de 72 bytes', message: 'Senha excede 72 bytes.', valid: bytes <= 72 },
     ];
 }
-function PasswordRequirements({ value }: { value: string }) {
+function PasswordRequirements({ value }: { value: string }) { const { colors } = useAppearance(); const s = useStyles();
     return <View style={{ gap: 4 }}><Text style={s.label}>Requisitos da senha</Text>{passwordChecks(value).filter((rule, index) => index < 4 || !rule.valid).map(rule => <Text key={rule.label} style={{ color: rule.valid ? colors.success : colors.muted, fontSize: 13 }}>{rule.valid ? '✓' : '○'} {rule.label}</Text>)}</View>;
 }
 export function LoginScreen({ citizen = false }: {
     citizen?: boolean;
-}) {
+}) { const { colors } = useAppearance();
     const { login, api } = useAuth(), { Logo } = useUI();
     const [mode, setMode] = useState('login'), [name, setName] = useState(''), [neighborhood, setNeighborhood] = useState(''), [token, setToken] = useState(''), [message, setMessage] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
     const { control, handleSubmit, formState } = useForm<z.infer<typeof loginSchema>>({ resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' } });
@@ -297,11 +299,27 @@ export function LoginScreen({ citizen = false }: {
     } })}/><Button secondary label="Voltar ao login" onPress={() => setMode('login')}/></>}<Notice error message={error}/><Notice message={message}/>{busy && <ActivityIndicator color={colors.primary}/>}</Card></View></ScrollView>;
 }
 export function Notifications() { const q = useData('/notifications?limit=100'), a = useAction(); return <><Heading>Notificações</Heading><Button label="Marcar todas como lidas" onPress={() => void a.run('/notifications/read-all', json('PATCH'))}/><ActionNotice action={a}/><DataState query={q}>{d => <List items={rows(d)} render={r => <Card><Item title={str(r.title)} subtitle={str(r.message)} meta={date(r.createdAt)}/>{!r.readAt && <Button secondary label="Marcar como lida" onPress={() => void a.run(`/notifications/${r.id}/read`, json('PATCH'))}/>}</Card>}/>}</DataState></>; }
+function AppearanceSettings() {
+    const { preference, setPreference, error } = useAppearance();
+    if (!setPreference) return null;
+    return <Card>
+        <Heading>Aparência</Heading>
+        <Choices label="Tema do aplicativo" value={preference} onChange={value => {
+            if (isAppearancePreference(value)) setPreference(value);
+        }} options={[
+            { value: 'light', label: 'Claro' },
+            { value: 'dark', label: 'Escuro' },
+            { value: 'automatic', label: 'Automático' },
+        ]}/>
+        <Caption>{preference === 'automatic' ? 'Acompanha a aparência do sistema.' : 'O tema é aplicado imediatamente.'}</Caption>
+        <Notice error message={error ?? ''}/>
+    </Card>;
+}
 export function Profile({ citizen = false, onPenalties, onMedals }: {
     citizen?: boolean;
     onPenalties?: () => void;
     onMedals?: () => void;
-}) { const q = useData('/users/me'); return <DataState query={q}>{d => <ProfileForm key={str(obj(d).id)} data={obj(d)} citizen={citizen} onPenalties={onPenalties} onMedals={onMedals}/>}</DataState>; }
+}) { const q = useData('/users/me'); return <><AppearanceSettings/><DataState query={q}>{d => <ProfileForm key={str(obj(d).id)} data={obj(d)} citizen={citizen} onPenalties={onPenalties} onMedals={onMedals}/>}</DataState></>; }
 function ProfileForm({ data: d, citizen, onPenalties, onMedals }: {
     data: Row;
     citizen: boolean;
@@ -312,10 +330,10 @@ export const yesNo = [{ value: 'true', label: 'Sim' }, { value: 'false', label: 
 export function Metric({ label, value }: {
     label: string;
     value: number | string;
-}) { return <View style={{ minWidth: 115, flexGrow: 1, backgroundColor: colors.surface, borderRadius: radius.md, padding: 13, borderWidth: 1, borderColor: colors.border, gap: 4 }}><Caption>{label}</Caption><Text style={{ fontSize: 25, fontWeight: '700', color: colors.primaryDark }}>{value}</Text></View>; }
+}) { const { colors } = useAppearance(); return <View style={{ minWidth: 115, flexGrow: 1, backgroundColor: colors.surface, borderRadius: radius.md, padding: 13, borderWidth: 1, borderColor: colors.border, gap: 4 }}><Caption>{label}</Caption><Text style={{ fontSize: 25, fontWeight: '700', color: colors.primaryDark }}>{value}</Text></View>; }
 export function Bars({ data }: {
     data: unknown;
-}) { const r = rows(data), max = Math.max(1, ...r.map(x => num(x.total))); return <List items={r} render={x => <View style={{ gap: 5 }}><HStack><Body>{str(x.name)}</Body><Caption>{num(x.total)}</Caption></HStack><View style={{ height: 9, backgroundColor: colors.primaryLight, borderRadius: 5 }}><View style={{ height: 9, width: `${num(x.total) / max * 100}%`, backgroundColor: colors.primary, borderRadius: 5 }}/></View></View>}/>; }
+}) { const { colors } = useAppearance(); const r = rows(data), max = Math.max(1, ...r.map(x => num(x.total))); return <List items={r} render={x => <View style={{ gap: 5 }}><HStack><Body>{str(x.name)}</Body><Caption>{num(x.total)}</Caption></HStack><View style={{ height: 9, backgroundColor: colors.primaryLight, borderRadius: 5 }}><View style={{ height: 9, width: `${num(x.total) / max * 100}%`, backgroundColor: colors.primary, borderRadius: 5 }}/></View></View>}/>; }
 export function Shell({ title, pages, page, onPage, children, logout, bottom = false }: {
     title: string;
     pages: {
@@ -328,6 +346,8 @@ export function Shell({ title, pages, page, onPage, children, logout, bottom = f
     children: ReactNode;
     logout?: () => void;
     bottom?: boolean;
-}) { const { width } = useWindowDimensions(), { Logo, Icon } = useUI(), wide = width >= 900 && !bottom; const [menu, setMenu] = useState(false); return <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: colors.background }}>{wide && <View style={{ width: 235, backgroundColor: colors.sidebar, padding: 18, gap: 12 }}><HStack><Logo size={32}/><Text style={{ fontSize: 21, color: '#fff', fontWeight: '700' }}>UrbanizaGO</Text></HStack>{pages.map(p => <Pressable accessibilityRole="button" key={p.id} onPress={() => onPage(p.id)} style={[s.nav, page === p.id && { backgroundColor: colors.primary }]}><Icon name={p.icon} color="#fff" size={19}/><Text style={{ color: '#fff' }}>{p.name}</Text></Pressable>)}{logout && <Pressable onPress={logout} style={s.nav}><Icon name="logout" color="#fff"/><Text style={{ color: '#fff' }}>Sair</Text></Pressable>}</View>}<View style={{ flex: 1 }}><View style={[s.header, wide && { backgroundColor: '#fff', borderBottomWidth: 1, borderColor: colors.border }]}><Text style={{ color: wide ? colors.text : '#fff', fontSize: 20, fontWeight: '700', flex: 1 }}>{title}</Text>{!wide && !bottom && <Pressable accessibilityLabel="Menu" onPress={() => setMenu(!menu)}><Icon name="menu" color="#fff"/></Pressable>}{bottom && <Pressable accessibilityLabel="Notificações" onPress={() => onPage('notifications')}><Icon name="bell" color="#fff"/></Pressable>}</View>{!wide && !bottom && menu && <ScrollView style={{ maxHeight: 370, backgroundColor: colors.sidebar }}>{pages.map(p => <Pressable key={p.id} style={s.nav} onPress={() => { onPage(p.id); setMenu(false); }}><Icon name={p.icon} color="#fff"/><Text style={{ color: '#fff' }}>{p.name}</Text></Pressable>)}</ScrollView>}{children}{bottom && <View style={s.bottom}>{pages.map(p => <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={p.name} onPress={() => onPage(p.id)} style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 8 }}><Icon name={p.icon} size={23} color={p.id === page ? colors.primary : colors.muted}/><Text style={{ fontSize: 11, color: p.id === page ? colors.primary : colors.muted }}>{p.name}</Text></Pressable>)}</View>}</View></View>; }
-export const s = StyleSheet.create({ heading: { fontSize: 22, fontWeight: '700', color: colors.text }, body: { fontSize: 15, color: colors.text, lineHeight: 21 }, caption: { fontSize: 13, color: colors.muted, lineHeight: 18 }, label: { fontSize: 15, fontWeight: '600', color: colors.text }, card: { padding: 16, gap: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }, row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, button: { backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary, borderRadius: 8, minHeight: 44, paddingVertical: 11, paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }, outline: { backgroundColor: 'white' }, buttonText: { color: '#fff', fontWeight: '600', fontSize: 14, textAlign: 'center' }, input: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, backgroundColor: '#fff', minHeight: 46, padding: 12, fontSize: 15, color: colors.text }, chip: { borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 8, backgroundColor: '#fff' }, chipActive: { backgroundColor: colors.primary, borderColor: colors.primary }, notice: { padding: 10, borderRadius: 8, fontSize: 14 }, item: { padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 9, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 12 }, thumb: { width: 78, height: 70, borderRadius: 8, backgroundColor: colors.primaryLight }, nav: { padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 8 }, header: { backgroundColor: colors.primary, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }, bottom: { flexDirection: 'row', backgroundColor: 'white', borderTopWidth: 1, borderColor: colors.border, paddingHorizontal: 3 } });
-
+}) { const { colors } = useAppearance(); const s = useStyles(); const { width } = useWindowDimensions(), { Logo, Icon } = useUI(), wide = width >= 900 && !bottom; const [menu, setMenu] = useState(false); return <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: colors.background }}>{wide && <View style={{ width: 235, backgroundColor: colors.sidebar, padding: 18, gap: 12 }}><HStack><Logo size={32}/><Text style={{ fontSize: 21, color: colors.sidebarText, fontWeight: '700' }}>UrbanizaGO</Text></HStack>{pages.map(p => <Pressable accessibilityRole="button" key={p.id} onPress={() => onPage(p.id)} style={[s.nav, page === p.id && { backgroundColor: colors.primary }]}><Icon name={p.icon} color={page === p.id ? colors.onPrimary : colors.sidebarText} size={19}/><Text style={{ color: page === p.id ? colors.onPrimary : colors.sidebarText }}>{p.name}</Text></Pressable>)}{logout && <Pressable onPress={logout} style={s.nav}><Icon name="logout" color={colors.sidebarText}/><Text style={{ color: colors.sidebarText }}>Sair</Text></Pressable>}</View>}<View style={{ flex: 1 }}><View style={[s.header, wide && { backgroundColor: colors.surface, borderBottomWidth: 1, borderColor: colors.border }]}><Text style={{ color: wide ? colors.text : colors.headerText, fontSize: 20, fontWeight: '700', flex: 1 }}>{title}</Text>{!wide && !bottom && <Pressable accessibilityLabel="Menu" onPress={() => setMenu(!menu)}><Icon name="menu" color={colors.headerText}/></Pressable>}{bottom && <Pressable accessibilityLabel="Notificações" onPress={() => onPage('notifications')}><Icon name="bell" color={colors.headerText}/></Pressable>}</View>{!wide && !bottom && menu && <ScrollView style={{ maxHeight: 370, backgroundColor: colors.sidebar }}>{pages.map(p => <Pressable key={p.id} style={s.nav} onPress={() => { onPage(p.id); setMenu(false); }}><Icon name={p.icon} color={colors.sidebarText}/><Text style={{ color: colors.sidebarText }}>{p.name}</Text></Pressable>)}</ScrollView>}{children}{bottom && <View style={s.bottom}>{pages.map(p => <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={p.name} onPress={() => onPage(p.id)} style={{ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 8 }}><Icon name={p.icon} size={23} color={p.id === page ? colors.primary : colors.muted}/><Text style={{ fontSize: 11, color: p.id === page ? colors.primary : colors.muted }}>{p.name}</Text></Pressable>)}</View>}</View></View>; }
+function createStyles(colors: AppColors) { return StyleSheet.create({ heading: { fontSize: 22, fontWeight: '700', color: colors.text }, body: { fontSize: 15, color: colors.text, lineHeight: 21 }, caption: { fontSize: 13, color: colors.muted, lineHeight: 18 }, label: { fontSize: 15, fontWeight: '600', color: colors.text }, card: { padding: 16, gap: 12, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface }, row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, button: { backgroundColor: colors.primary, borderWidth: 1, borderColor: colors.primary, borderRadius: 8, minHeight: 44, paddingVertical: 11, paddingHorizontal: 15, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }, outline: { backgroundColor: colors.surface }, buttonText: { color: colors.onPrimary, fontWeight: '600', fontSize: 14, textAlign: 'center' }, input: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, backgroundColor: colors.surface, minHeight: 46, padding: 12, fontSize: 15, color: colors.text }, chip: { borderWidth: 1, borderColor: colors.border, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 8, backgroundColor: colors.surface }, chipActive: { backgroundColor: colors.primary, borderColor: colors.primary }, notice: { padding: 10, borderRadius: 8, fontSize: 14 }, item: { padding: 12, borderWidth: 1, borderColor: colors.border, borderRadius: 9, backgroundColor: colors.surface, flexDirection: 'row', alignItems: 'center', gap: 12 }, thumb: { width: 78, height: 70, borderRadius: 8, backgroundColor: colors.primaryLight }, nav: { padding: 10, flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 8 }, header: { backgroundColor: colors.header, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }, bottom: { flexDirection: 'row', backgroundColor: colors.surface, borderTopWidth: 1, borderColor: colors.border, paddingHorizontal: 3 } }); }
+const themedStyles = { light: createStyles(palettes.light), dark: createStyles(palettes.dark) };
+export const s = themedStyles.light;
+function useStyles() { return themedStyles[useAppearance().scheme]; }
