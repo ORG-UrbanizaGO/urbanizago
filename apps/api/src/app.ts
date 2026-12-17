@@ -63,7 +63,12 @@ const handleError: ErrorRequestHandler = (e: unknown, _req, res, _next) => {
         return;
     }
     if (e instanceof ZodError) {
-        res.status(400).json({ code: 'VALIDATION_ERROR', message: 'Dados inválidos.', details: e.issues.map(i => ({ path: i.path, message: i.message })) });
+        const details = e.issues.map(i => ({ path: i.path, message: i.message }));
+        const passwordIssues = details.filter(i => i.path[0] === 'password' || i.path[0] === 'newPassword');
+        const message = passwordIssues.length
+            ? [...new Set(passwordIssues.map(i => i.message))].join('\n')
+            : 'Dados inválidos.';
+        res.status(400).json({ code: 'VALIDATION_ERROR', message, details });
         return;
     }
     if (e instanceof multer.MulterError) {

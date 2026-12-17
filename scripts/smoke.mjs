@@ -7,6 +7,23 @@ const adminPassword=process.env.ADMIN_PASSWORD||'UrbanizaGO-dev-2026!';
 async function call(path,{method='GET',body,token,expected=200}={}){const headers={};if(token)headers.Authorization=`Bearer ${token}`;if(body!==undefined&&!(body instanceof FormData)){headers['Content-Type']='application/json';body=JSON.stringify(body);}const res=await fetch(base+'/api/v1'+path,{method,headers,body});const data=await res.json();assert.equal(res.status,expected,`${method} ${path}: ${JSON.stringify(data)}`);return data.data;}
 const health=await fetch(base+'/health');assert.equal(health.status,200);assert.equal((await health.json()).status,'ok');console.log('OK health');
 const email=`smoke-${randomUUID().slice(0,8)}@urbanizago.local`,password='Smoke-local-2026!';
+for (const [invalidPassword, messages] of [
+    ['Ab1!', ['no mínimo 8 caracteres']],
+    ['12345678!', ['pelo menos uma letra']],
+    ['Abcdefg!', ['pelo menos um número']],
+    ['Abc12345', ['pelo menos um símbolo especial']],
+    ['Abc12345 ', ['pelo menos um símbolo especial']],
+    ['123', ['no mínimo 8 caracteres', 'pelo menos uma letra', 'pelo menos um símbolo especial']],
+    ['a'.repeat(70)+'1!é', ['72 bytes']],
+]) {
+    const res=await fetch(base+'/api/v1/auth/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'Cidadão Smoke',email,password:invalidPassword})});
+    const error=await res.json();
+    assert.equal(res.status,400);
+    assert.equal(error.code,'VALIDATION_ERROR');
+    assert.notEqual(error.message,'Dados inválidos.');
+    for (const message of messages) assert.ok(error.message.includes(message),error.message);
+}
+console.log('OK validação de senha do cadastro');
 const user=await call('/auth/register',{method:'POST',body:{name:'Cidadão Smoke',email,password,neighborhood:'Bairro Smoke'},expected:201});
 let citizen=await call('/auth/login',{method:'POST',body:{email,password,client:'mobile'}});
 const admin=await call('/auth/login',{method:'POST',body:{email:adminEmail,password:adminPassword,client:'mobile'}});assert.equal(admin.user.role,'ADMIN');

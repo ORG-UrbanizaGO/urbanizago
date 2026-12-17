@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import { db } from '../lib/db';
-import { email, fail, id, ok, paging, password, publicUser, text } from '../lib/http';
+import { email, fail, id, ok, paging, password, newPassword, publicUser, text } from '../lib/http';
 import { admin, authenticate, normal, principal } from '../middlewares/auth';
 import { bannedHash, hashToken, randomToken, sealMail } from '../lib/crypto';
 export const management = Router();
@@ -29,7 +29,7 @@ management.post('/users/me/password', async (req, res) => {
     const p = principal(req);
     if (p.suspended)
         fail(403, 'SUSPENDED', 'Conta suspensa.');
-    const v = z.object({ currentPassword: password, newPassword: password }).parse(req.body);
+    const v = z.object({ currentPassword: password, newPassword }).parse(req.body);
     const u = await db.user.findUniqueOrThrow({ where: { id: p.id } });
     if (!await bcrypt.compare(v.currentPassword, u.passwordHash))
         fail(403, 'INVALID_PASSWORD', 'Senha incorreta.');
@@ -46,7 +46,7 @@ management.post('/users/me/device', async (req, res) => {
 });
 management.get('/users', admin, async (req, res) => { const v = paging.extend({ q: text(100).optional() }).parse(req.query); const where = v.q ? { name: { contains: v.q, mode: 'insensitive' as const } } : {}; const [total, items] = await db.$transaction([db.user.count({ where }), db.user.findMany({ where, select: publicUser, skip: (v.page - 1) * v.limit, take: v.limit, orderBy: { createdAt: 'desc' } })]); ok(res, { items, total, page: v.page, limit: v.limit }); });
 management.post('/users/admin', admin, async (req, res) => {
-    const v = z.object({ name: text(100), email, password }).strict().parse(req.body);
+    const v = z.object({ name: text(100), email, password: newPassword }).strict().parse(req.body);
     if (await db.bannedEmailHash.findUnique({ where: { hash: bannedHash(v.email) } }))
         fail(403, 'REGISTRATION_DENIED', 'Cadastro indisponível.');
     ok(res, await db.user.create({ data: { name: v.name, email: v.email, role: 'ADMIN', passwordHash: await bcrypt.hash(v.password, 12) }, select: publicUser }), 201);
