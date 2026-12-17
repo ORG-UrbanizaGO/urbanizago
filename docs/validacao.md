@@ -11,7 +11,7 @@
 - [ ] E-mail automático chega a destinatário ativo e confirmado, com foto e descrição. Log de envio visível.
 - [ ] Admin altera status, secretaria e prioridade; notificação interna. Testar push com dispositivo/EAS; mesma gestão em web/mobile.
 - [ ] Mapa com chave válida, filtros, busca e concentração; relatórios CSV/PDF exibem dados corretos.
-- [ ] +10 uma vez na validação e +20 na resolução; repetir PATCH e criar duplicata; bônus, medalhas e ranking por bairro/período.
+- [ ] Validar, resolver, repetir PATCH e criar duplicata; verificar histórico e notificação; confirmar que rotas de recompensas retornam 404 e o perfil não contém pontos nem medalhas.
 - [ ] Advertência/suspensão/banimento, recurso com foto, aceitação/negação, confirmação da restrição e crédito compensatório.
 - [ ] Reset revoga sessões; exclusão por senha/código anonimiza e mantém histórico; banimento não permite recadastro.
 - [ ] CRUD categorias/secretarias/destinatários, teste/confirmação de e-mail e avisos. Swagger acessível e coerente.

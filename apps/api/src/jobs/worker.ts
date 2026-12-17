@@ -4,7 +4,6 @@ import { db } from '../lib/db';
 import { env } from '../config/env';
 import { openMail } from '../lib/crypto';
 import { photoBytes } from '../lib/storage';
-import { monthStart, recordPoints, settings } from '../lib/gamification';
 const smtp = nodemailer.createTransport({ host: env.SMTP_HOST, port: env.SMTP_PORT, secure: env.SMTP_SECURE, auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASSWORD } : undefined, connectionTimeout: 15000, socketTimeout: 30000 });
 let busy = false;
 async function emailBatch() {
@@ -26,7 +25,7 @@ async function emailBatch() {
     }
 }
 async function pushBatch() {
-    const rows = await db.notification.findMany({ where: { pushStatus: { in: ['PENDING', 'PROCESSING'] }, pushNextAttemptAt: { lte: new Date() } }, take: 20, include: { user: { include: { deviceTokens: true } } } });
+    const rows = await db.notification.findMany({ where: { type: { not: 'MEDAL' }, pushStatus: { in: ['PENDING', 'PROCESSING'] }, pushNextAttemptAt: { lte: new Date() } }, take: 20, include: { user: { include: { deviceTokens: true } } } });
     for (const n of rows) {
         const claim = await db.notification.updateMany({ where: { id: n.id, pushNextAttemptAt: { lte: new Date() }, pushStatus: { in: ['PENDING', 'PROCESSING'] } }, data: { pushStatus: 'PROCESSING', pushAttempts: { increment: 1 }, pushNextAttemptAt: new Date(Date.now() + 300000) } });
         if (!claim.count)
@@ -57,14 +56,6 @@ async function maintenance() {
     await db.refreshToken.deleteMany({ where: { expiresAt: { lte: now } } });
     await db.passwordResetToken.deleteMany({ where: { expiresAt: { lte: now } } });
     await db.accountDeletionToken.deleteMany({ where: { expiresAt: { lte: now } } });
-    const month = monthStart(now);
-    await db.$transaction(async (tx) => {
-        await tx.$queryRaw `SELECT pg_advisory_xact_lock(621781)::text`;
-        const cfg = await settings(tx);
-        const users = await tx.occurrence.findMany({ where: { validationStatus: 'VALIDADA', duplicateOfId: null, validatedAt: { gte: month }, user: { status: 'ACTIVE' } }, distinct: ['userId'], select: { userId: true } });
-        for (const u of users)
-            await recordPoints(tx, u.userId, `monthly:${month.toISOString().slice(0, 7)}:${u.userId}`, 'MONTHLY', cfg.bonus, 'Bônus mensal');
-    });
 }
 export function startJobs() {
     const delivery = cron.schedule('*/15 * * * * *', async () => {

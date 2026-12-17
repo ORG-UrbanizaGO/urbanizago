@@ -8,7 +8,7 @@ Base local: `http://localhost:3000/api/v1`, health `/health`, Swagger `/docs`, O
 |---|---|---|---|---|---|
 | Auth cadastro/login/reset | Sim (cadastro cidadão) | Sim | Sim | Login restrito | Sim |
 | Próprias sanções/recurso/logout | Não | Sim | Sim | Sim | Sim (próprio) |
-| Consultar ocorrências/mapa, perfil, med/avisos, ranking | Não | Sim | Sim | Não | Sim |
+| Consultar ocorrências/mapa, perfil, notificações e avisos | Não | Sim | Sim | Não | Sim |
 | Criar ocorrência/avaliar | Não | Sim | Não | Não | Não |
 | Alterar dados/senha/dispositivo/ler notif. | Não | Sim | Não | Não | Sim |
 | Gestão, relatórios, status, moderação, distribuição | Não | Não | Não | Não | Sim |
@@ -46,7 +46,7 @@ Recuperação: `POST /auth/forgot-password {email}`, e-mail no MailHog, `POST /a
 
 ## Paginação e filtros
 
-Listas principais: `page` (1...), `limit` (1–100), envelope `items,total,page,limit`. `occurrences` aceita `status,categoryId,secretariatId,neighborhood,from,to,q,mine,group`; `group=open|resolved` e `mine=true`. Mapa aceita filtros e limita a 5.000 marcadores. Relatórios aceitam status/categoria/secretaria/bairro/período e `format=csv|pdf` na exportação. Ranking aceita `scope=general|neighborhood`, `period=all|monthly`, `neighborhood`, paginação. Algumas listas fixas (categorias, secretarias, destinatários, medalhas, recursos) retornam arrays. Rotas de gravação validam UUIDs, enums, limites e permissões no servidor.
+Listas principais: `page` (1...), `limit` (1–100), envelope `items,total,page,limit`. `occurrences` aceita `status,categoryId,secretariatId,neighborhood,from,to,q,mine,group`; `group=open|resolved` e `mine=true`. Mapa aceita filtros e limita a 5.000 marcadores. Relatórios aceitam status/categoria/secretaria/bairro/período e `format=csv|pdf` na exportação. Controle de duplicatas (ADMIN): GET e PATCH `/settings/duplicates`, com `duplicateRadius` e `duplicateHours` no PATCH. Algumas listas fixas (categorias, secretarias, destinatários, recursos) retornam arrays. Rotas de gravação validam UUIDs, enums, limites e permissões no servidor.
 
 ## Erros
 
@@ -60,4 +60,4 @@ Listas principais: `page` (1...), `limit` (1–100), envelope `items,total,page,
 | 429 | RATE_LIMIT, LOCKED |
 | 500 | INTERNAL_ERROR |
 
-Veja `scripts/smoke.mjs` para teste reproduzível de login, foto, ocorrência, validação, pontos, duplicata, relatório e contestação. Não use em produção.
+Veja `scripts/smoke.mjs` para teste reproduzível de login, foto, ocorrência, validação, duplicata, relatório e contestação. Não use em produção.

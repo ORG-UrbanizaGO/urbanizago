@@ -8,7 +8,8 @@ import { db } from '../lib/db';
 import { fail, id, ok, paging, text } from '../lib/http';
 import { admin, authenticate, citizenWrite, normal, principal } from '../middlewares/auth';
 import { deletePhoto, photoUrl, putPhoto } from '../lib/storage';
-import { distance, notify, recordPoints, settings, updateMedals } from '../lib/gamification';
+import { distance, settings } from '../lib/duplicates';
+import { notify } from '../lib/notifications';
 export const occurrences = Router();
 occurrences.use(authenticate, normal);
 const status = z.enum(['ABERTO', 'EM_ANALISE', 'EM_ATENDIMENTO', 'RESOLVIDO']);
@@ -105,15 +106,7 @@ occurrences.patch('/:id/status', admin, async (req, res) => {
             return o;
         if (order.indexOf(v.status) <= order.indexOf(o.status))
             fail(409, 'INVALID_TRANSITION', 'Não é permitido retroceder o status.');
-        const first = o.validationStatus === 'PENDENTE';
         const updated = await tx.occurrence.update({ where: { id: o.id }, data: { status: v.status, validationStatus: 'VALIDADA', validatedAt: o.validatedAt ?? new Date(), resolvedAt: v.status === 'RESOLVIDO' ? new Date() : undefined, history: { create: { authorId, previousStatus: o.status, newStatus: v.status, observation: v.observation } } } });
-        if (!o.duplicateOfId) {
-            if (first)
-                await recordPoints(tx, o.userId, `validated:${o.id}`, 'VALIDATED', 10, 'Registro validado', o.id);
-            if (v.status === 'RESOLVIDO')
-                await recordPoints(tx, o.userId, `resolved:${o.id}`, 'RESOLVED', 20, 'Ocorrência resolvida', o.id);
-            await updateMedals(tx, o.userId);
-        }
         await notify(tx, o.userId, 'STATUS', 'Ocorrência atualizada', `${o.protocol}: ${v.status.replaceAll('_', ' ')}`, o.id);
         return updated;
     });

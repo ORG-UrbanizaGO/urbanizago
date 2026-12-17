@@ -18,7 +18,7 @@ export const newPassword = z.string({ required_error: 'Informe uma senha.', inva
     .refine(v => /[0-9]/.test(v), 'A senha deve conter pelo menos um número.')
     .refine(v => /[\p{P}\p{S}]/u.test(v), 'A senha deve conter pelo menos um símbolo especial (ex.: @, #, !).')
     .refine(v => Buffer.byteLength(v, 'utf8') <= 72, 'Senha excede 72 bytes.');
-export const publicUser = { id: true, name: true, email: true, role: true, status: true, phone: true, avatar: true, neighborhood: true, hideFromRanking: true, pushEnabled: true, createdAt: true } satisfies Prisma.UserSelect;
+export const publicUser = { id: true, name: true, email: true, role: true, status: true, phone: true, avatar: true, neighborhood: true, pushEnabled: true, createdAt: true } satisfies Prisma.UserSelect;
 export const activeSanctions = { status: 'ATIVA', OR: [{ endsAt: null }, { endsAt: { gt: new Date(0) } }] } as const;
 export const currentSanctions = (): Prisma.SanctionWhereInput => ({ status: 'ATIVA', startsAt: { lte: new Date() }, OR: [{ endsAt: null }, { endsAt: { gt: new Date() } }] });
 

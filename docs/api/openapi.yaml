@@ -577,295 +577,9 @@ paths:
         in: query
         schema:
           type: string
-  /api/v1/gamification/ranking:
+  /api/v1/settings/duplicates:
     get:
-      summary: GET /gamification/ranking
-      description: 'Acesso: Autenticado; verificar regras de perfil e propriedade.'
-      tags:
-      - analytics
-      security:
-      - bearerAuth: []
-      responses:
-        '200':
-          description: Operação bem-sucedida
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - data
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      items:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            position:
-                              type: integer
-                            isMe:
-                              type: boolean
-                            name:
-                              type: string
-                            points:
-                              type: integer
-                            medals:
-                              type: array
-                              items: {}
-                      total:
-                        type: integer
-                      page:
-                        type: integer
-                      limit:
-                        type: integer
-                      me:
-                        type: object
-                        properties:
-                          position:
-                            type: integer
-                          isMe:
-                            type: boolean
-                          name:
-                            type: string
-                          points:
-                            type: integer
-                          medals:
-                            type: array
-                            items: {}
-              example:
-                data:
-                  items:
-                  - &id003
-                    position: 1
-                    isMe: true
-                    name: Cidadão E.
-                    points: 10
-                    medals: []
-                  total: 1
-                  page: 1
-                  limit: 20
-                  me: *id003
-        '400':
-          $ref: '#/components/responses/Error'
-        '401':
-          $ref: '#/components/responses/Error'
-        '403':
-          $ref: '#/components/responses/Error'
-        '409':
-          $ref: '#/components/responses/Error'
-      parameters:
-      - name: page
-        in: query
-        schema:
-          type: integer
-      - name: limit
-        in: query
-        schema:
-          type: integer
-      - name: period
-        in: query
-        schema:
-          type: string
-      - name: scope
-        in: query
-        schema:
-          type: string
-      - name: neighborhood
-        in: query
-        schema:
-          type: string
-  /api/v1/gamification/medals:
-    get:
-      summary: GET /gamification/medals
-      description: 'Acesso: Autenticado; verificar regras de perfil e propriedade.'
-      tags:
-      - analytics
-      security:
-      - bearerAuth: []
-      responses:
-        '200':
-          description: Operação bem-sucedida
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - data
-                properties:
-                  data:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        id:
-                          type: string
-                        name:
-                          type: string
-                        code:
-                          type: string
-                        description:
-                          type: string
-                        bronze:
-                          type: integer
-                        silver:
-                          type: integer
-                        gold:
-                          type: integer
-                        count:
-                          type: integer
-                        level:
-                          type: string
-                          nullable: true
-                        nextGoal:
-                          type: integer
-              example:
-                data:
-                - &id005
-                  id: 00000000-0000-4000-8000-000000000001
-                  name: Fiscal da Cidade
-                  code: CITY
-                  description: Registros validados
-                  bronze: 5
-                  silver: 25
-                  gold: 100
-                  count: 1
-                  level: null
-                  nextGoal: 5
-        '400':
-          $ref: '#/components/responses/Error'
-        '401':
-          $ref: '#/components/responses/Error'
-        '403':
-          $ref: '#/components/responses/Error'
-        '409':
-          $ref: '#/components/responses/Error'
-  /api/v1/gamification/points:
-    get:
-      summary: GET /gamification/points
-      description: 'Acesso: Autenticado; verificar regras de perfil e propriedade.'
-      tags:
-      - analytics
-      security:
-      - bearerAuth: []
-      responses:
-        '200':
-          description: Operação bem-sucedida
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - data
-                properties:
-                  data:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        id:
-                          type: string
-                        points:
-                          type: integer
-                        reason:
-                          type: string
-                        event:
-                          type: string
-                        occurrenceId:
-                          type: string
-                        createdAt:
-                          type: string
-              example:
-                data:
-                - &id004
-                  id: 00000000-0000-4000-8000-000000000001
-                  points: 10
-                  reason: Registro validado
-                  event: VALIDATED
-                  occurrenceId: 00000000-0000-4000-8000-000000000001
-                  createdAt: '2026-11-18T12:00:00Z'
-        '400':
-          $ref: '#/components/responses/Error'
-        '401':
-          $ref: '#/components/responses/Error'
-        '403':
-          $ref: '#/components/responses/Error'
-        '409':
-          $ref: '#/components/responses/Error'
-      parameters:
-      - name: page
-        in: query
-        schema:
-          type: integer
-      - name: limit
-        in: query
-        schema:
-          type: integer
-  /api/v1/gamification/users/{id}/points:
-    get:
-      summary: GET /gamification/users/:id/points
-      description: 'Acesso: ADMIN.'
-      tags:
-      - analytics
-      security:
-      - bearerAuth: []
-      responses:
-        '200':
-          description: Operação bem-sucedida
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - data
-                properties:
-                  data:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        id:
-                          type: string
-                        points:
-                          type: integer
-                        reason:
-                          type: string
-                        event:
-                          type: string
-                        occurrenceId:
-                          type: string
-                        createdAt:
-                          type: string
-              example:
-                data:
-                - *id004
-        '400':
-          $ref: '#/components/responses/Error'
-        '401':
-          $ref: '#/components/responses/Error'
-        '403':
-          $ref: '#/components/responses/Error'
-        '409':
-          $ref: '#/components/responses/Error'
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      - name: page
-        in: query
-        schema:
-          type: integer
-      - name: limit
-        in: query
-        schema:
-          type: integer
-  /api/v1/gamification/settings:
-    get:
-      summary: GET /gamification/settings
+      summary: GET /settings/duplicates
       description: 'Acesso: ADMIN.'
       tags:
       - analytics
@@ -888,41 +602,10 @@ paths:
                         type: integer
                       hours:
                         type: integer
-                      bonus:
-                        type: integer
-                      medals:
-                        type: array
-                        items:
-                          type: object
-                          properties:
-                            id:
-                              type: string
-                            name:
-                              type: string
-                            code:
-                              type: string
-                            description:
-                              type: string
-                            bronze:
-                              type: integer
-                            silver:
-                              type: integer
-                            gold:
-                              type: integer
-                            count:
-                              type: integer
-                            level:
-                              type: string
-                              nullable: true
-                            nextGoal:
-                              type: integer
               example:
                 data:
                   radius: 50
                   hours: 72
-                  bonus: 15
-                  medals:
-                  - *id005
         '400':
           $ref: '#/components/responses/Error'
         '401':
@@ -932,7 +615,7 @@ paths:
         '409':
           $ref: '#/components/responses/Error'
     patch:
-      summary: PATCH /gamification/settings
+      summary: PATCH /settings/duplicates
       description: 'Acesso: ADMIN.'
       tags:
       - analytics
@@ -955,13 +638,10 @@ paths:
                         type: integer
                       hours:
                         type: integer
-                      bonus:
-                        type: integer
               example:
                 data:
                   radius: 50
                   hours: 72
-                  bonus: 15
         '400':
           $ref: '#/components/responses/Error'
         '401':
@@ -981,88 +661,9 @@ paths:
                   type: integer
                 duplicateHours:
                   type: integer
-                monthlyBonus:
-                  type: integer
             example:
               duplicateRadius: 50
               duplicateHours: 72
-              monthlyBonus: 15
-  /api/v1/gamification/medals/{id}:
-    patch:
-      summary: PATCH /gamification/medals/:id
-      description: 'Acesso: ADMIN.'
-      tags:
-      - analytics
-      security:
-      - bearerAuth: []
-      responses:
-        '200':
-          description: Operação bem-sucedida
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                - data
-                properties:
-                  data:
-                    type: object
-                    properties:
-                      id:
-                        type: string
-                      name:
-                        type: string
-                      code:
-                        type: string
-                      description:
-                        type: string
-                      bronze:
-                        type: integer
-                      silver:
-                        type: integer
-                      gold:
-                        type: integer
-                      count:
-                        type: integer
-                      level:
-                        type: string
-                        nullable: true
-                      nextGoal:
-                        type: integer
-              example:
-                data: *id005
-        '400':
-          $ref: '#/components/responses/Error'
-        '401':
-          $ref: '#/components/responses/Error'
-        '403':
-          $ref: '#/components/responses/Error'
-        '409':
-          $ref: '#/components/responses/Error'
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                bronze:
-                  type: integer
-                silver:
-                  type: integer
-                gold:
-                  type: integer
-            example:
-              bronze: 5
-              silver: 25
-              gold: 100
   /api/v1/auth/register:
     post:
       summary: POST /auth/register
@@ -2014,15 +1615,10 @@ paths:
                         type: string
                       neighborhood:
                         type: string
-                      points:
-                        type: integer
                       registered:
                         type: integer
                       resolved:
                         type: integer
-                      medals:
-                        type: array
-                        items: {}
               example:
                 data:
                   id: 00000000-0000-4000-8000-000000000001
@@ -2031,10 +1627,8 @@ paths:
                   role: CITIZEN
                   status: ACTIVE
                   neighborhood: Centro
-                  points: 10
                   registered: 1
                   resolved: 0
-                  medals: []
         '400':
           $ref: '#/components/responses/Error'
         '401':
@@ -2094,11 +1688,8 @@ paths:
               properties:
                 name:
                   type: string
-                hideFromRanking:
-                  type: boolean
             example:
               name: Maria
-              hideFromRanking: false
   /api/v1/users/me/password:
     post:
       summary: POST /users/me/password
@@ -3116,8 +2707,6 @@ paths:
                               nullable: true
                             createdAt:
                               type: string
-                      points:
-                        type: integer
               example:
                 data:
                   user: *id006
@@ -3140,7 +2729,6 @@ paths:
                     validationStatus: PENDENTE
                     duplicateOfId: null
                     createdAt: '2026-11-18T12:00:00Z'
-                  points: 10
         '400':
           $ref: '#/components/responses/Error'
         '401':

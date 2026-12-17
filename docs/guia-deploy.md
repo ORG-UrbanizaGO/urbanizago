@@ -19,7 +19,7 @@
 | `VITE_GOOGLE_MAPS_API_KEY` | chave pública web |
 | `GOOGLE_MAPS_API_KEY` | reservado para futura integração server-side |
 | `EXPO_ACCESS_TOKEN` | autenticação opcional do serviço de push |
-| `DUPLICATE_RADIUS_METERS`, `DUPLICATE_WINDOW_HOURS`, `MONTHLY_BONUS_POINTS` | regras iniciais de gamificação |
+| `DUPLICATE_RADIUS_METERS`, `DUPLICATE_WINDOW_HOURS` | parâmetros iniciais da detecção de duplicatas |
 | `MAX_UPLOAD_MB` | tamanho máximo por foto |
 | `ACCOUNT_DELETION_GRACE_DAYS` | reservado, use 0; anonimização imediata |
 | `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY`, `EXPO_PUBLIC_EAS_PROJECT_ID` | `.env.local` de cada app mobile |

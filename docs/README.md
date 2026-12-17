@@ -10,7 +10,7 @@
 | [OpenAPI](api/openapi.yaml) | Especificação REST |
 | [Fluxos](fluxos.md) | Sequências de autenticação, registro e atendimento |
 | [Segurança](seguranca.md) | Controles e operação segura |
-| [Gamificação](gamificacao.md) | Pontos, ranking e medalhas |
+| [Controle de duplicatas e dados legados](gamificacao.md) | Detecção de registros próximos e histórico desativado |
 | [Moderação](moderacao.md) | Sanções e contestação |
 | [LGPD](lgpd.md) | Dados, exclusão e retenção |
 | [Mobile](guia-mobile.md) | Expo, Android, iOS, push e conexão |

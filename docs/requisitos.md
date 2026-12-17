@@ -12,7 +12,7 @@ Legenda: **Código** = implementado em fonte, não homologado. Parcial = diferen
 | Dashboard, relatórios CSV/PDF, distribuição | Código | `analytics.ts`, `admin.tsx`, web `App.tsx` |
 | Usuários, secretarias, categorias, destinatários e log | Código | `management.ts`, `admin.tsx` |
 | Notificações e SMTP outbox | Código | `worker.ts`, `occurrences.ts`, `core.tsx`; push depende de credenciais |
-| Ranking, pontos, medalhas, duplicatas | Código | `gamification.ts`, `analytics.ts`, `citizen.tsx`, `admin.tsx` |
+| Detecção e controle de duplicatas | Código | `duplicates.ts`, `analytics.ts`, `occurrences.ts`, `admin.tsx` |
 | Sanções e recursos com anexos | Parcial | `moderation.ts`; progressão decidida manualmente; sem gatilho automático |
 | Exclusão com confirmação e anonimização | Código | `moderation.ts`, `core.tsx`; sem arrependimento opcional |
 | Notícias e avisos | Código | `management.ts`, `admin.tsx`, `citizen.tsx` |

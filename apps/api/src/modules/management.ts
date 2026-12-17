@@ -17,12 +17,12 @@ const department = z.object({ name: text(100), description: z.string().max(500).
 management.post('/secretariats', admin, async (req, res) => { const { categoryIds, ...v } = department.parse(req.body); ok(res, await db.secretariat.create({ data: { ...v, categories: { create: [...new Set(categoryIds)].map(categoryId => ({ categoryId })) } } }), 201); });
 management.patch('/secretariats/:id', admin, async (req, res) => { const { categoryIds, ...v } = department.partial().parse(req.body); ok(res, await db.secretariat.update({ where: { id: id.parse(req.params.id) }, data: { ...v, categories: categoryIds ? { deleteMany: {}, create: [...new Set(categoryIds)].map(categoryId => ({ categoryId })) } : undefined } })); });
 management.delete('/secretariats/:id', admin, async (req, res) => { ok(res, await db.secretariat.update({ where: { id: id.parse(req.params.id) }, data: { active: false } })); });
-management.get('/users/me', async (req, res) => { const userId = principal(req).id; const [user, points, registered, resolved, medals] = await Promise.all([db.user.findUniqueOrThrow({ where: { id: userId }, select: publicUser }), db.pointsLedger.aggregate({ where: { userId }, _sum: { points: true } }), db.occurrence.count({ where: { userId } }), db.occurrence.count({ where: { userId, status: 'RESOLVIDO' } }), db.userMedal.findMany({ where: { userId }, include: { medal: true } })]); ok(res, { ...user, points: points._sum.points ?? 0, registered, resolved, medals }); });
+management.get('/users/me', async (req, res) => { const userId = principal(req).id; const [user, registered, resolved] = await Promise.all([db.user.findUniqueOrThrow({ where: { id: userId }, select: publicUser }), db.occurrence.count({ where: { userId } }), db.occurrence.count({ where: { userId, status: 'RESOLVIDO' } })]); ok(res, { ...user, registered, resolved }); });
 management.patch('/users/me', async (req, res) => {
     const p = principal(req);
     if (p.suspended)
         fail(403, 'SUSPENDED', 'Conta suspensa.');
-    const v = z.object({ name: text(100).optional(), phone: z.string().max(30).nullable().optional(), neighborhood: text(100).nullable().optional(), hideFromRanking: z.boolean().optional(), pushEnabled: z.boolean().optional() }).strict().parse(req.body);
+    const v = z.object({ name: text(100).optional(), phone: z.string().max(30).nullable().optional(), neighborhood: text(100).nullable().optional(), pushEnabled: z.boolean().optional() }).strict().parse(req.body);
     ok(res, await db.user.update({ where: { id: p.id }, data: v, select: publicUser }));
 });
 management.post('/users/me/password', async (req, res) => {
@@ -60,7 +60,7 @@ management.patch('/users/:id/block', admin, async (req, res) => {
     await db.$transaction([db.user.update({ where: { id: userId }, data: { status: v.blocked ? 'BLOCKED' : 'ACTIVE' } }), db.refreshToken.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date() } }), db.auditLog.create({ data: { authorId: p.id, action: v.blocked ? 'BLOCK' : 'UNBLOCK', entity: 'User', entityId: userId, details: { reason: v.reason } } })]);
     ok(res, { blocked: v.blocked });
 });
-management.get('/notifications', async (req, res) => { const v = paging.parse(req.query), userId = principal(req).id; const [total, items] = await db.$transaction([db.notification.count({ where: { userId } }), db.notification.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, skip: (v.page - 1) * v.limit, take: v.limit })]); ok(res, { items, total, page: v.page, limit: v.limit }); });
+management.get('/notifications', async (req, res) => { const v = paging.parse(req.query), userId = principal(req).id; const [total, items] = await db.$transaction([db.notification.count({ where: { userId, type: { not: 'MEDAL' } } }), db.notification.findMany({ where: { userId, type: { not: 'MEDAL' } }, orderBy: { createdAt: 'desc' }, skip: (v.page - 1) * v.limit, take: v.limit })]); ok(res, { items, total, page: v.page, limit: v.limit }); });
 management.patch('/notifications/read-all', async (req, res) => {
     if (principal(req).suspended)
         fail(403, 'SUSPENDED', 'Conta suspensa.');

@@ -1,5 +1,9 @@
 # Changelog
 
+## Alterações não lançadas
+
+- Removida a gamificação das interfaces e da API; mantidos validação, regras de duplicidade, notificações e histórico legado no banco.
+
 ## 1.0.0 — entrega integrada candidata a homologação
 
 - Monorepo completo com API REST, migrations, seed, armazenamento privado, jobs SMTP/push e três aplicações integradas por UI compartilhada.

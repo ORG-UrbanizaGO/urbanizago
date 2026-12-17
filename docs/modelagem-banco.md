@@ -33,6 +33,8 @@ erDiagram
   User |o--o{ AuditLog : actor
 ```
 
+As relações PointsLedger, MedalDefinition e UserMedal são legado inativo, preservado para evitar uma migração destrutiva.
+
 Outras tabelas: `BannedEmailHash` (hash do e-mail banido), `Setting` (parâmetros configuráveis) e `Announcement` (avisos publicados). `EmailOutbox` guarda status, lease, tentativas, erro e datas; `Notification` inclui campos de push/retry. Chaves `eventKey`, `protocol`, `email`, vínculo de recurso e medalha+usuário garantem unicidade. Não alterar migration aplicada; criar nova.
 
 ```powershell

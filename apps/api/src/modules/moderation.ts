@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto';
 import multer from 'multer';
 import { env } from '../config/env';
 import { deletePhoto, imageMime, photoUrl, putPhoto } from '../lib/storage';
-import { notify, recordPoints, updateMedals } from '../lib/gamification';
+import { notify } from '../lib/notifications';
 export const moderation = Router();
 moderation.use(authenticate);
 const appealUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: env.MAX_UPLOAD_MB * 1024 * 1024, files: 3, fields: 3, fieldSize: 4096 } });
@@ -28,15 +28,12 @@ async function reverse(tx: Prisma.TransactionClient, sanctionId: string, reason:
     if (s.status === 'REVERTIDA')
         return;
     await tx.sanction.update({ where: { id: s.id }, data: { status: 'REVERTIDA', reversalReason: reason } });
-    const debit = await tx.pointsLedger.findUnique({ where: { eventKey: `sanction:${s.id}` } });
-    if (debit)
-        await recordPoints(tx, s.userId, `reverse-sanction:${s.id}`, 'SANCTION_REVERSED', -debit.points, reason);
     if (s.type === 'BANIMENTO' && !await tx.sanction.findFirst({ where: { userId: s.userId, type: 'BANIMENTO', ...currentSanctions() } }) && s.user.status !== 'DELETED')
         await tx.bannedEmailHash.deleteMany({ where: { hash: bannedHash(s.user.email) } });
     await notify(tx, s.userId, 'SANCTION', 'Penalidade revertida', reason);
 }
 moderation.get('/moderation/me', async (req, res) => { ok(res, await Promise.all((await db.sanction.findMany({ where: { userId: principal(req).id }, include: { appeal: true }, orderBy: { startsAt: 'desc' } })).map(sanctionView))); });
-moderation.get('/moderation/users/:id', admin, async (req, res) => { const userId = id.parse(req.params.id); const [user, sanctions, occurrences, points] = await Promise.all([db.user.findUniqueOrThrow({ where: { id: userId }, select: publicUser }), db.sanction.findMany({ where: { userId }, include: { appeal: true } }), db.occurrence.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 100 }), db.pointsLedger.aggregate({ where: { userId }, _sum: { points: true } })]); ok(res, { user, sanctions: await Promise.all(sanctions.map(sanctionView)), occurrences, points: points._sum.points ?? 0 }); });
+moderation.get('/moderation/users/:id', admin, async (req, res) => { const userId = id.parse(req.params.id); const [user, sanctions, occurrences] = await Promise.all([db.user.findUniqueOrThrow({ where: { id: userId }, select: publicUser }), db.sanction.findMany({ where: { userId }, include: { appeal: true } }), db.occurrence.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 100 })]); ok(res, { user, sanctions: await Promise.all(sanctions.map(sanctionView)), occurrences }); });
 moderation.post('/moderation/users/:id/sanctions', admin, async (req, res) => {
     const userId = id.parse(req.params.id), authorId = principal(req).id;
     const v = z.object({ type: z.enum(['ADVERTENCIA', 'SUSPENSAO', 'BANIMENTO']), reason: text(1000), days: z.number().int().min(1).max(365).optional() }).refine(x => x.type !== 'SUSPENSAO' || !!x.days).parse(req.body);
@@ -46,10 +43,6 @@ moderation.post('/moderation/users/:id/sanctions', admin, async (req, res) => {
         if (u.role !== 'CITIZEN' || u.status === 'DELETED')
             fail(403, 'FORBIDDEN', 'Conta não elegível.');
         const row = await tx.sanction.create({ data: { userId, authorId, type: v.type, reason: v.reason, endsAt: v.type === 'SUSPENSAO' ? new Date(Date.now() + v.days! * 86400000) : null } });
-        const balance = await tx.pointsLedger.aggregate({ where: { userId }, _sum: { points: true } });
-        const points = Math.max(0, balance._sum.points ?? 0);
-        if (points)
-            await recordPoints(tx, userId, `sanction:${row.id}`, 'SANCTION', -points, v.reason);
         if (v.type === 'BANIMENTO')
             await tx.bannedEmailHash.upsert({ where: { hash: bannedHash(u.email) }, create: { hash: bannedHash(u.email) }, update: {} });
         await notify(tx, userId, 'SANCTION', 'Penalidade aplicada', v.reason + ' — Você pode contestar no aplicativo.');
@@ -117,12 +110,6 @@ moderation.patch('/moderation/occurrences/:id', admin, async (req, res) => {
         }
         else
             await tx.occurrence.update({ where: { id: oid }, data: { validationStatus: 'REJEITADA', rejectionReason: v.reason } });
-        for (const event of ['validated', 'resolved']) {
-            const row = await tx.pointsLedger.findUnique({ where: { eventKey: `${event}:${oid}` } });
-            if (row)
-                await recordPoints(tx, o.userId, `reversal:${event}:${oid}`, 'REVERSAL', -row.points, v.reason, oid);
-        }
-        await updateMedals(tx, o.userId);
         await notify(tx, o.userId, 'VALIDATION', 'Validação da ocorrência', v.reason, oid);
         await tx.auditLog.create({ data: { authorId: principal(req).id, action: v.action, entity: 'Occurrence', entityId: oid, details: { reason: v.reason } } });
     });
@@ -137,9 +124,7 @@ export async function anonymize(tx: Prisma.TransactionClient, userId: string, au
     await tx.passwordResetToken.deleteMany({ where: { userId } });
     await tx.accountDeletionToken.deleteMany({ where: { userId } });
     await tx.deviceToken.deleteMany({ where: { userId } });
-    const balance = await tx.pointsLedger.aggregate({ where: { userId }, _sum: { points: true } });
-    if (balance._sum.points)
-        await recordPoints(tx, userId, `delete:${userId}`, 'ACCOUNT_DELETION', -balance._sum.points, 'Anonimização');
+    await tx.pointsLedger.deleteMany({ where: { userId } });
     await tx.userMedal.deleteMany({ where: { userId } });
     await tx.notification.deleteMany({ where: { userId } });
     await tx.emailOutbox.updateMany({ where: { recipient: u.email }, data: { recipient: 'removed@invalid.local', body: '', status: 'FAILED', error: 'Conta removida' } });

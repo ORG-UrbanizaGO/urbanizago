@@ -1,0 +1,11 @@
+[33m5b2b1eb[m[33m ([m[1;32mversao-anterior[m[33m)[m feat: adicionar temas claro, escuro e automático
+[33me90b203[m[33m ([m[1;31morigin/versao-anterior[m[33m)[m Update creating password
+[33mf1b3b20[m[33m ([m[1;32mmelhorias-urbaniza-completo[m[33m)[m feat: integrar confirmação de e-mail, rascunhos offline e acompanhamento municipal
+[33meaa667b[m[33m ([m[1;32mmelhorias-urbaniza[m[33m)[m fix: validar ocorrências, avisar sobre duplicidade e recuperar envios interrompidos
+[33m9961bc4[m fix: orientar correções no cadastro, login e recuperação de senha
+[33m5754142[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Update 15-12
+[33me5ccdda[m fix: atualizacoes gerais e seguranca do UrbanizaGO pre-apresentação
+[33m758a859[m fix: atualizacoes gerais e seguranca do UrbanizaGO pre-apresentação
+[33m62b9589[m Atualização geral do projeto UrbanizaGO
+[33mb4ae3d8[m Update README.md
+[33m9926d26[m feat: initial UrbanizaGO full-stack release

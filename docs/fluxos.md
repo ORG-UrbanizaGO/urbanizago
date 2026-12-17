@@ -35,7 +35,7 @@ sequenceDiagram
   J->>E: Envia e-mail
   J->>D: SENT ou retry
 ```
-## Status e pontos
+## Status e validação
 ```mermaid
 sequenceDiagram
   participant G as Gestor
@@ -44,7 +44,7 @@ sequenceDiagram
   participant C as Cidadão
   G->>A: PATCH occurrences/id/status
   A->>B: Transação + lock + validação de transição
-  A->>B: Histórico, pontos idempotentes, medalhas, notificação
+  A->>B: Histórico, validação, notificação
   A-->>G: Status atualizado
   B-->>C: Notificação via consulta/worker Expo
 ```

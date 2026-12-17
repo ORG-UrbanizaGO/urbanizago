@@ -11,10 +11,7 @@ async function main() {
         const s = await db.secretariat.upsert({ where: { name: department }, create: { name: department }, update: {} });
         await db.secretariatCategory.upsert({ where: { secretariatId_categoryId: { secretariatId: s.id, categoryId: c.id } }, create: { secretariatId: s.id, categoryId: c.id }, update: {} });
     }
-    for (const [code, name, description, categoryCodes, bronze, silver, gold] of [['CITY', 'Fiscal da Cidade', 'Registros validados', [], 5, 25, 100], ['NEIGHBORHOOD', 'Guardião do Bairro', 'Registros no mesmo bairro', [], 5, 20, 50], ['ENVIRONMENT', 'Agente Ambiental', 'Registros ambientais', ['WASTE', 'TREE', 'WATER'], 5, 20, 50]] as const) {
-        await db.medalDefinition.upsert({ where: { code }, create: { code, name, description, categoryCodes: [...categoryCodes], bronze, silver, gold }, update: {} });
-    }
-    for (const [key, value] of [['duplicateRadius', env.DUPLICATE_RADIUS_METERS], ['duplicateHours', env.DUPLICATE_WINDOW_HOURS], ['monthlyBonus', env.MONTHLY_BONUS_POINTS]] as const)
+    for (const [key, value] of [['duplicateRadius', env.DUPLICATE_RADIUS_METERS], ['duplicateHours', env.DUPLICATE_WINDOW_HOURS]] as const)
         await db.setting.upsert({ where: { key }, create: { key, value }, update: {} });
     if (env.SEED_DEMO) {
         if (!await db.announcement.count())

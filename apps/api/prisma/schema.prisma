@@ -57,6 +57,7 @@ enum DeliveryStatus {
   SENT
   FAILED
 }
+// Histórico da gamificação desativada; mantido para evitar perda de dados.
 enum MedalLevel {
   BRONZE
   PRATA
@@ -303,6 +304,7 @@ model AuditLog {
   createdAt DateTime @default(now())
   @@index([entity, entityId])
 }
+// Legado: nenhum ponto novo é registrado.
 model PointsLedger {
   id String @id @default(uuid())
   userId String
