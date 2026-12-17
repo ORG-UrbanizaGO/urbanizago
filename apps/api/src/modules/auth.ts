@@ -5,7 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { db } from '../lib/db';
 import { bannedHash, hashToken, randomToken, sealMail } from '../lib/crypto';
-import { currentSanctions, email, fail, ok, password, publicUser, text } from '../lib/http';
+import { currentSanctions, email, fail, ok, password, newPassword, publicUser, text } from '../lib/http';
 import { env } from '../config/env';
 import { authenticate, principal } from '../middlewares/auth';
 import type { Prisma } from '@prisma/client';
@@ -26,7 +26,7 @@ function reply(res: Response, user: unknown, session: {
 }
 function refreshInput(req: Request) { return z.object({ refreshToken: z.string().length(64).optional(), client: z.enum(['web', 'mobile']).default('mobile') }).parse(req.body ?? {}); }
 auth.post('/register', limited, async (req, res) => {
-    const v = z.object({ name: text(100), email, password, neighborhood: text(100).optional() }).strict().parse(req.body);
+    const v = z.object({ name: text(100), email, password: newPassword, neighborhood: text(100).optional() }).strict().parse(req.body);
     if (await db.bannedEmailHash.findUnique({ where: { hash: bannedHash(v.email) } }))
         fail(403, 'REGISTRATION_DENIED', 'Cadastro indisponível.');
     const user = await db.user.create({ data: { name: v.name, email: v.email, passwordHash: await bcrypt.hash(v.password, 12), neighborhood: v.neighborhood }, select: publicUser });
@@ -100,7 +100,7 @@ auth.post('/verify-reset', limited, async (req, res) => {
     ok(res, { valid: true });
 });
 auth.post('/reset-password', limited, async (req, res) => {
-    const v = z.object({ token: z.string().length(64), password }).parse(req.body);
+    const v = z.object({ token: z.string().length(64), password: newPassword }).parse(req.body);
     const hash = await bcrypt.hash(v.password, 12);
     await db.$transaction(async (tx) => {
         const row = await tx.passwordResetToken.findUnique({ where: { hash: hashToken(v.token) }, include: { user: true } });
